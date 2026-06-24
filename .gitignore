@@ -1,4 +1,93 @@
 https://github.com/USERNAME/LineageRoblox.gitgit config --global user.name "ТвоеИмя"
 git config --global user.email "email@example.com"git clone https://github.com/USERNAME/LineageRoblox.gitgit add .
 git commit -m "Добавил систему инвентаря"
-git push
+git pushlocal Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+
+local PlayerStore = DataStoreService:GetDataStore("MMORPG_PLAYER_DATA")
+
+local DEFAULT_DATA = {
+	Level = 1,
+	Exp = 0,
+	Gold = 100,
+	Race = "Human",
+	Class = "Warrior",
+
+	Strength = 10,
+	Dexterity = 10,
+	Intelligence = 10,
+	Vitality = 10,
+
+	MaxHP = 100,
+	HP = 100,
+
+	MaxMP = 50,
+	MP = 50
+}
+
+local function CreateStats(player, data)
+
+	local stats = Instance.new("Folder")
+	stats.Name = "Stats"
+	stats.Parent = player
+
+	for name,value in pairs(data) do
+		local object
+
+		if type(value) == "number" then
+			object = Instance.new("IntValue")
+		else
+			object = Instance.new("StringValue")
+		end
+
+		object.Name = name
+		object.Value = value
+		object.Parent = stats
+	end
+end
+
+local function LoadPlayer(player)
+
+	local data
+
+	local success = pcall(function()
+		data = PlayerStore:GetAsync(player.UserId)
+	end)
+
+	if not success or not data then
+		data = DEFAULT_DATA
+	end
+
+	CreateStats(player,data)
+end
+
+local function SavePlayer(player)
+
+	if not player:FindFirstChild("Stats") then
+		return
+	end
+
+	local saveData = {}
+
+	for _,stat in pairs(player.Stats:GetChildren()) do
+		saveData[stat.Name] = stat.Value
+	end
+
+	pcall(function()
+		PlayerStore:SetAsync(player.UserId,saveData)
+	end)
+end
+
+Players.PlayerAdded:Connect(function(player)
+	LoadPlayer(player)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	SavePlayer(player)
+end)
+
+game:BindToClose(function()
+	for _,player in pairs(Players:GetPlayers()) do
+		SavePlayer(player)
+	end
+end)
